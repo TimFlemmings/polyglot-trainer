@@ -341,9 +341,12 @@ mark{background:color-mix(in srgb,var(--gold) 30%,transparent);color:inherit;bor
 .fix .ok{color:var(--ok)}
 .corr{background:var(--ok-soft);border-radius:12px;padding:10px 12px;font-size:17px;line-height:1.5;white-space:pre-wrap}
 
-.seg{display:flex;gap:4px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px}
-.seg button{flex:1;min-height:38px;border:0;border-radius:999px;background:transparent;font:inherit;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer}
-.seg button[aria-selected="true"]{background:var(--ink);color:var(--surface)}
+.wgrid.mid .wc{font-size:15px}.wgrid.dense .wc{font-size:13px;padding:0}
+.wsel{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit}
+.updbar{position:fixed;left:16px;right:16px;bottom:calc(var(--nav) + 12px + env(safe-area-inset-bottom,0px));z-index:60;min-height:48px;border:0;border-radius:14px;background:var(--ink);color:var(--surface);font:inherit;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.tseg{display:flex;gap:4px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px}
+.tseg button{flex:1;min-height:38px;border:0;border-radius:999px;background:transparent;font:inherit;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer}
+.tseg button[aria-selected="true"]{background:var(--ink);color:var(--surface)}
 .paper.news .sline:first-child .rl{font-weight:700;font-size:1.1em}
 /* sheet */
 .sheet-back{position:fixed;inset:0;background:rgba(10,14,22,.45);z-index:40}
@@ -1377,7 +1380,7 @@ function setSk(lang,cat,v){if(!S.skills[lang])S.skills[lang]={};S.skills[lang][c
 const crowns=(lang,cat)=>sk(lang,cat).c;
 function cpPassed(lang,i){return !!(S.cps[lang]&&S.cps[lang][i])||secReq(lang,i).every(c=>crowns(lang,c)>=1)}
 function preOk(lang,p){return p.startsWith("CP")?cpPassed(lang,+p.slice(2)-1):crowns(lang,p)>=1||!!sk(lang,p).ready}
-function unlocked(lang,cat){const s=SEC[cat];if(s>0&&!cpPassed(lang,s-1))return false;return (PRE[cat]||[]).every(p=>preOk(lang,p))}
+function unlocked(lang,cat){if(crowns(lang,cat)>=1)return true;const s=SEC[cat];if(s>0&&!cpPassed(lang,s-1))return false;return (PRE[cat]||[]).every(p=>preOk(lang,p))}
 function skillWords(cat){return (typeof PATC!=="undefined"&&PATC[cat])||CONCEPTS.filter(c=>c.cat===cat)}
 function strength(lang,cat){const seen=skillWords(cat).filter(c=>S.cards[key(lang,c.id)]);if(!seen.length)return 1;const now=Date.now();return 1-seen.filter(c=>S.cards[key(lang,c.id)].due<=now).length/seen.length}
 function weak(lang,cat){return crowns(lang,cat)>=1&&strength(lang,cat)<.75}
@@ -1461,9 +1464,10 @@ function skillSheet(cat){
     openSheet(`<div class="row" style="gap:12px"><span class="sheeticon locked"><svg viewBox="0 0 24 24">${SKICON[cat]}</svg></span><div><span class="eyebrow">Locked${opt?" · bonus skill":PAT_BY_ID[cat]?" · grammar pattern":""}</span><h2>${esc(catName(cat))}</h2></div></div>
       <p class="lede" style="margin:0">Unlock it by finishing ${need.map(x=>`<b>${esc(x)}</b>`).join(" and ")}${secLocked?`, or pass the Checkpoint ${s} test to open this whole section`:""}.</p>
       <div class="wchips">${chips}</div>
-      ${secLocked?`<button class="btn pri block" id="cpt">${CASTLE.replace("<svg",'<svg style="width:20px;height:20px;fill:currentColor"')} Take Checkpoint ${s} test</button>`:""}<button class="btn ghost block" id="cl">Close</button>`,sh=>{
+      ${secLocked?"":`<button class="btn pri block" id="tol">${ICON.rocket.replace("<svg",'<svg style="width:18px;height:18px;fill:currentColor"')} Already know this? Test out</button>`}${secLocked?`<button class="btn pri block" id="cpt">${CASTLE.replace("<svg",'<svg style="width:20px;height:20px;fill:currentColor"')} Take Checkpoint ${s} test</button>`:""}<button class="btn ghost block" id="cl">Close</button>`,sh=>{
       sh.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>playWord(BYID[b.dataset.w],lang));
       const c=sh.querySelector("#cpt");if(c)c.onclick=()=>{closeSheet();startSession("cptest",s-1)};
+      const tol=sh.querySelector("#tol");if(tol)tol.onclick=()=>{closeSheet();startSession("crowntest",cat)};
       sh.querySelector("#cl").onclick=closeSheet});
     return;
   }
@@ -1862,7 +1866,7 @@ for(const l in ADV){const a=ADV[l];for(const p of a.patterns){p.sec="adv";p.adv=
 const hasAdv=l=>!!ADV[l];
 function track(l){return hasAdv(l)?((S.track||{})[l]||"adv"):"core"}
 function setTrack(l,t){S.track=S.track||{};S.track[l]=t;save()}
-function trackBar(l){if(!hasAdv(l))return"";const t=track(l);return `<div class="seg" role="tablist" aria-label="Level">${[["core","Core · A1–A2"],["adv","B1–B2"]].map(([k,n])=>`<button role="tab" data-track="${k}" aria-selected="${t===k}">${n}</button>`).join("")}</div>`}
+function trackBar(l){if(!hasAdv(l))return"";const t=track(l);return `<div class="tseg" role="tablist" aria-label="Level">${[["core","Core · A1–A2"],["adv","B1–B2"]].map(([k,n])=>`<button role="tab" data-track="${k}" aria-selected="${t===k}">${n}</button>`).join("")}</div>`}
 function bindTrack(m,after){m.querySelectorAll("[data-track]").forEach(b=>b.onclick=()=>{if(track(S.lang)===b.dataset.track)return;setTrack(S.lang,b.dataset.track);if(after)after();render();window.scrollTo(0,0)})}
 function advTreeHTML(lang){
   const ap=patsFor(lang).filter(p=>p.adv),rows=Math.max(...ap.map(p=>p.row))+1;
@@ -2624,7 +2628,7 @@ function startGame(id){
   if(id==="slovo"){AG.round=0;newSlovo()}
   if(id==="flip")newFlip();
   if(id==="hang")newHang();
-  if(id==="search")newSearch();
+  if(id==="search")AG.setup=true;
   loadAudio(lang);render();
   AG.tick=setInterval(gameTick,100);
   if(id==="rain"){AG.lastF=performance.now();AG.raf=requestAnimationFrame(rainFrame)}
@@ -2634,7 +2638,7 @@ function gameTick(){
   if(!AG||AG.over)return;
   const now=Date.now(),dt=now-AG.last;AG.last=now;
   if(AG.id==="ear"||AG.id==="boss"){AG.qleft-=dt;const bar=$("#tb i");if(bar){bar.style.width=Math.max(0,AG.qleft/AG.qtime*100)+"%";$("#tb").classList.toggle("low",AG.qleft<AG.qtime*.3)}if(AG.qleft<=0&&!AG.locked)gameWrong("Too slow");return}
-  if(AG.id==="search"){const el=$("#gtime");if(el)el.textContent=Math.floor((now-AG.start)/1000)+"s";return}
+  if(AG.id==="search"){if(AG.setup)return;const el=$("#gtime");if(el)el.textContent=Math.floor((now-AG.start)/1000)+"s";return}
   if(!AG.g.secs&&AG.id!=="race")return;
   AG.left-=dt;const total=(AG.g.secs||60)*1000;
   const bar=$("#tb i");if(bar){bar.style.width=Math.max(0,AG.left/total*100)+"%";$("#tb").classList.toggle("low",AG.left<8000)}
@@ -2677,15 +2681,25 @@ function slovoEval(guess,target){const g=[...guess],t=[...target],res=g.map(()=>
 function newFlip(){const ws=shuffle(AG.pool.filter(c=>c[AG.lang].t.length<=16)).slice(0,6);AG.cards=shuffle(ws.flatMap(c=>[{c,side:"t"},{c,side:"e"}])).map((x,i)=>Object.assign(x,{i,up:false,done:false}));AG.open=[];AG.moves=0;AG.found=0;AG.busy=false}
 function newHang(){const pool=letterPool(AG.lang,4,10);const x=rnd(pool);AG.h={c:x.c,w:x.w,guessed:[],wrong:0,done:false,won:false}}
 const ALPHAS={uk:"абвгдежзиіїйклмнопрстуфхцчшщьюяє",ru:"абвгдежзийклмнопрстуфхцчшщыьэюя",de:"abcdefghijklmnopqrstuvwxyzäöü",es:"abcdefghijlmnopqrstuvyzñ",fr:"abcdefghijlmnopqrstuvxyz",it:"abcdefghilmnopqrstuvz"};
+const WS_LV={easy:{n:"Easy",N:8,k:5,max:7,dirs:[[0,1],[1,0]],hint:"Words run right or down.",base:100},
+  med:{n:"Medium",N:10,k:7,max:9,dirs:[[0,1],[1,0],[1,1],[-1,1]],hint:"Words run right, down or diagonally.",base:160},
+  hard:{n:"Hard",N:12,k:9,max:10,dirs:[[0,1],[1,0],[1,1],[-1,1],[0,-1],[-1,0],[-1,-1],[1,-1]],hint:"Words run in all 8 directions, backwards too.",base:240}};
+function wsOpt(){return Object.assign({lv:"med",clue:"en",theme:"all"},S.wsOpt||{})}
+function wsThemes(lang){return CATS.filter(cat=>CONCEPTS.filter(c=>c.cat===cat).map(c=>gWord(c,lang)).filter(w=>w&&w.length>=3&&w.length<=8).length>=6)}
 function newSearch(){
-  const N=9,pool=shuffle(letterPool(AG.lang,3,8)).slice(0,14),grid=Array.from({length:N},()=>Array(N).fill(null)),placed=[];
-  const dirs=[[0,1],[1,0],[1,1]];
-  for(const x of pool){if(placed.length>=6)break;const w=[...x.w];
-    for(let tries=0;tries<60;tries++){const [dr,dc]=rnd(dirs),r0=Math.floor(Math.random()*(N-(dr?w.length-1:0))),c0=Math.floor(Math.random()*(N-(dc?w.length-1:0)));
-      if(r0<0||c0<0)continue;let ok=true;for(let k=0;k<w.length;k++){const g=grid[r0+dr*k][c0+dc*k];if(g&&g!==w[k]){ok=false;break}}
-      if(ok){for(let k=0;k<w.length;k++)grid[r0+dr*k][c0+dc*k]=w[k];placed.push({c:x.c,w:x.w,r0,c0,dr,dc,found:false});break}}}
+  const o=wsOpt(),lv=WS_LV[o.lv],N=lv.N;
+  let pool=letterPool(AG.lang,3,Math.min(lv.max,N));
+  if(o.theme!=="all"){const th=CONCEPTS.filter(c=>c.cat===o.theme).map(c=>({c,w:gWord(c,AG.lang)})).filter(x=>x.w&&x.w.length>=3&&x.w.length<=Math.min(lv.max,N));if(th.length>=4)pool=th}
+  pool=shuffle(pool).filter((x,i,a)=>a.findIndex(y=>y.w===x.w)===i);
+  const grid=Array.from({length:N},()=>Array(N).fill(null)),placed=[];
+  for(const x of pool){if(placed.length>=lv.k)break;const w=[...x.w],L=w.length;
+    for(let tries=0;tries<120;tries++){const [dr,dc]=rnd(lv.dirs);
+      const rlo=dr<0?L-1:0,rhi=dr>0?N-L:N-1,clo=dc<0?L-1:0,chi=dc>0?N-L:N-1;if(rhi<rlo||chi<clo)continue;
+      const r0=rlo+Math.floor(Math.random()*(rhi-rlo+1)),c0=clo+Math.floor(Math.random()*(chi-clo+1));
+      let ok=true;for(let k=0;k<L;k++){const g=grid[r0+dr*k][c0+dc*k];if(g&&g!==w[k]){ok=false;break}}
+      if(ok){for(let k=0;k<L;k++)grid[r0+dr*k][c0+dc*k]=w[k];placed.push({c:x.c,w:x.w,r0,c0,dr,dc,found:false});break}}}
   const A=ALPHAS[AG.lang];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!grid[r][c])grid[r][c]=A[Math.floor(Math.random()*A.length)];
-  AG.ws={N,grid,placed,sel:null,hl:{}};
+  AG.ws={N,grid,placed,sel:null,hl:{},o,lv};AG.start=Date.now();
 }
 function rainFrame(t){
   if(!AG||AG.over||AG.id!=="rain")return;
@@ -2813,18 +2827,35 @@ function vGame(m){
       const nx=$("#hnext");if(nx)nx.onclick=()=>{newHang();vGame(m)};
       const en=$("#hend");if(en)en.onclick=()=>{AG.endWord=h.c;AG.reveal=true;endGame()};
     };
+  } else if(AG.id==="search"&&AG.setup){
+    const o=wsOpt(),th=wsThemes(lang);
+    const seg=(name,opts,cur)=>`<div class="tseg">${opts.map(([k,n])=>`<button data-${name}="${k}" aria-selected="${cur===k}">${n}</button>`).join("")}</div>`;
+    html=gameHead()+`<div class="lbody" style="gap:14px"><h2 style="margin:0">Word search</h2>
+      <div class="stack" style="gap:6px"><b>Level</b>${seg("wl",Object.entries(WS_LV).map(([k,v])=>[k,v.n]),o.lv)}<span class="muted" style="font-size:13px">${WS_LV[o.lv].N}×${WS_LV[o.lv].N} grid, ${WS_LV[o.lv].k} words. ${WS_LV[o.lv].hint}</span></div>
+      <div class="stack" style="gap:6px"><b>Clues</b>${seg("wc",[["en","English"],["word","The words"],["none","No clues"]],o.clue)}<span class="muted" style="font-size:13px">${{en:"Find each word from its English meaning.",word:"See the words to find. Easiest.",none:"Only a count of hidden words. Hardest, double points."}[o.clue]}</span></div>
+      <div class="stack" style="gap:6px"><b>Theme</b><select id="wth" class="wsel">${[["all","Mixed: words you've met"]].concat(th.map(c=>[c,catName(c)])).map(([k,n])=>`<option value="${esc(k)}" ${o.theme===k?"selected":""}>${esc(n)}</option>`).join("")}</select></div>
+      <button class="btn pri block" id="wgo">Start</button></div>`;
+    after=()=>{const set=x=>{S.wsOpt=Object.assign(wsOpt(),x);save();vGame(m)};
+      m.querySelectorAll("[data-wl]").forEach(b=>b.onclick=()=>set({lv:b.dataset.wl}));
+      m.querySelectorAll("[data-wc]").forEach(b=>b.onclick=()=>set({clue:b.dataset.wc}));
+      $("#wth").onchange=e=>set({theme:e.target.value});
+      $("#wgo").onclick=()=>{AG.setup=false;newSearch();sfx("pop");vGame(m)}};
   } else if(AG.id==="search"){
-    const W=AG.ws;
+    const W=AG.ws,found=W.placed.filter(p=>p.found).length;
     const cells=[];for(let r=0;r<W.N;r++)for(let c=0;c<W.N;c++){const k=r+","+c;cells.push(`<button class="wc ${W.hl[k]?"found":""} ${W.sel&&W.sel[0]===r&&W.sel[1]===c?"sel":""}" data-rc="${k}">${esc(W.grid[r][c])}</button>`)}
-    html=gameHead(`<span class="pill" id="gtime">0s</span>`)+`<div class="lbody" style="gap:10px"><div class="wgrid" lang="${lang}" style="grid-template-columns:repeat(${W.N},1fr)">${cells.join("")}</div>
-      <p class="muted" style="font-size:13px;margin:0;text-align:center">Tap the first letter, then the last. Words run right, down or diagonally.</p>
-      <div class="clues">${W.placed.map(p=>`<span class="clue ${p.found?"got":""}">${p.found?`<b lang="${lang}">${esc(p.w)}</b> · `:""}${esc(p.c.en.replace(/\s*\(.*?\)/g,""))}</span>`).join("")}</div></div>`;
+    const en=p=>esc(p.c.en.replace(/\s*\(.*?\)/g,""));
+    const clue=p=>W.o.clue==="word"?`<span class="clue ${p.found?"got":""}"><b lang="${lang}">${esc(p.w)}</b>${p.found?` · ${en(p)}`:""}</span>`:`<span class="clue ${p.found?"got":""}">${p.found?`<b lang="${lang}">${esc(p.w)}</b> · `:""}${en(p)}</span>`;
+    const clues=W.o.clue==="none"?`<span class="clue">${found} of ${W.placed.length} found</span>${W.placed.filter(p=>p.found).map(p=>`<span class="clue got"><b lang="${lang}">${esc(p.w)}</b> · ${en(p)}</span>`).join("")}`:W.placed.map(clue).join("");
+    html=gameHead(`<span class="pill">${esc(W.lv.n)}</span><span class="pill" id="gtime">0s</span>`)+`<div class="lbody" style="gap:10px"><div class="wgrid ${W.N>=12?"dense":W.N>=10?"mid":""}" lang="${lang}" style="grid-template-columns:repeat(${W.N},1fr)">${cells.join("")}</div>
+      <p class="muted" style="font-size:13px;margin:0;text-align:center">Tap the first letter, then the last. ${esc(W.lv.hint)}</p>
+      <div class="clues">${clues}</div></div>`;
     after=()=>m.querySelectorAll("[data-rc]").forEach(b=>b.onclick=()=>{const [r,c]=b.dataset.rc.split(",").map(Number);
       if(!W.sel){W.sel=[r,c];sfx("pop");vGame(m);return}
-      const [r0,c0]=W.sel;W.sel=null;
-      const hit=W.placed.find(p=>!p.found&&p.r0===r0&&p.c0===c0&&p.r0+p.dr*(p.w.length-1)===r&&p.c0+p.dc*(p.w.length-1)===c);
+      const [ra,ca]=W.sel;W.sel=null;if(ra===r&&ca===c){vGame(m);return}
+      const end=p=>[p.r0+p.dr*(p.w.length-1),p.c0+p.dc*(p.w.length-1)];
+      const hit=W.placed.find(p=>{if(p.found)return false;const [re,ce]=end(p);return (p.r0===ra&&p.c0===ca&&re===r&&ce===c)||(p.r0===r&&p.c0===c&&re===ra&&ce===ca)});
       if(hit){hit.found=true;for(let k=0;k<hit.w.length;k++)W.hl[(hit.r0+hit.dr*k)+","+(hit.c0+hit.dc*k)]=1;gameRight();playWord(hit.c,lang,{quiet:true});
-        if(W.placed.every(p=>p.found)){AG.score=Math.max(10,130-Math.floor((Date.now()-AG.start)/1000));setTimeout(endGame,600)}}
+        if(W.placed.every(p=>p.found)){AG.score=Math.round(Math.max(10,W.lv.base-Math.floor((Date.now()-AG.start)/1000))*(W.o.clue==="none"?2:W.o.clue==="word"?1:1.5));setTimeout(endGame,600)}}
       else{sfx("bad")}vGame(m)});
   }
   m.innerHTML=`<div class="lsn ${["rain","race"].includes(AG.id)?"gamekb":""}" style="--lc:var(${g.c})">${html}</div>`;
@@ -3040,6 +3071,17 @@ function vStreet(m){
 }
 
 /* ================= Me ================= */
+const APP_VERSION="pt-v5";
+if(window.__STANDALONE__&&"serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)showUpdBar()})}
+function showUpdBar(){if($("#updbar"))return;const d=document.createElement("button");d.id="updbar";d.className="updbar";d.textContent="New version ready · tap to reload";d.onclick=()=>location.reload();document.body.appendChild(d)}
+async function offlineStatus(){try{const ks=(await caches.keys()).filter(k=>/^pt-v\d+$/.test(k)).sort((a,b)=>+a.slice(4)-+b.slice(4));const k=ks.pop();if(!k)return "Not saved for offline yet. Open the app once with internet.";const c=await caches.open(k),rq=await c.keys();const page=rq.some(r=>/index\.html$|\/$/.test(r.url)),aud=rq.filter(r=>/audio-/.test(r.url)).length;return (page?"Ready offline":"Partly saved")+` · ${aud} of 10 audio packs saved`}catch(e){return "Offline status unavailable"}}
+function appPanel(){if(!window.__STANDALONE__)return "";return `<div class="panel stack" style="gap:8px"><div class="row" style="justify-content:space-between"><b>App</b><span class="pill">Version ${APP_VERSION.slice(4)}</span></div><span class="muted" id="offst" style="font-size:14px">Checking offline files…</span><button class="btn block" id="chkupd">Check for updates</button></div>`}
+function bindAppPanel(){const st=$("#offst");if(!st)return;offlineStatus().then(t=>st.textContent=t);
+  $("#chkupd").onclick=async()=>{const b=$("#chkupd");b.disabled=true;b.textContent="Checking…";
+    try{const t=await fetch("./sw.js",{cache:"no-store"}).then(r=>r.text());const v=(t.match(/VERSION\s*=\s*"([^"]+)"/)||[])[1];
+      if(v&&v!==APP_VERSION){b.textContent="Downloading the update…";const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();setTimeout(()=>location.reload(),4000)}
+      else{b.textContent="You're on the latest version";b.disabled=false}}
+    catch(e){b.textContent="No internet. Try again when you're online";b.disabled=false}}}
 function vMe(m){
   const xp=S.xp,lv=levelOf(xp),a=lvlXP(lv),b=lvlXP(lv+1),st=streak();
   const days=[];const d=new Date();d.setDate(d.getDate()-6);for(let i=0;i<7;i++){days.push(new Date(d));d.setDate(d.getDate()+1)}
@@ -3047,7 +3089,7 @@ function vMe(m){
   const week=days.map(x=>{const v=S.xpDays[dkey(x)]||0;return `<div class="wd"><em>${v||""}</em><i class="${v>=S.goal?"hit":v>0?"some":""}" style="height:${Math.max(4,Math.round(v/mx*80))}px"></i><span>${"SMTWTFS"[x.getDay()]}</span></div>`}).join("");
   const got=BADGES.filter(b=>S.badges[b[0]]).length;
   const totalLessons=S.stats.lessons;
-  m.innerHTML=`<div class="stack">
+  m.innerHTML=`<div class="stack">${appPanel()}
     <div class="panel profile"><div class="lvring">${ringSVG((xp-a)/(b-a),96,8,"var(--lc)")}<div class="n"><small>LEVEL</small>${lv}</div></div>
       <div style="min-width:0"><h2>${esc(titleOf(lv))}</h2><p class="lede" style="margin:2px 0 0">${xp.toLocaleString()} XP · ${b-xp} to level ${lv+1}</p>${lv<25?`<p class="muted" style="margin:4px 0 0;font-size:13px">Next title: ${esc(titleOf(TITLES.find(t=>t[0]>lv)?.[0]||lv))} at level ${TITLES.find(t=>t[0]>lv)?.[0]||lv}</p>`:""}</div></div>
     <div class="mstats">
@@ -3077,7 +3119,7 @@ function vMe(m){
   m.querySelectorAll("[data-goal]").forEach(b=>b.onclick=()=>{S.goal=+b.dataset.goal;save();render()});
   m.querySelectorAll("[data-npd]").forEach(b=>b.onclick=()=>{S.newPerDay=+b.dataset.npd;save();render()});
   $("#sx").onchange=e=>{S.sfx=e.target.checked;save();if(S.sfx)sfx("ok")};
-  $("#tout").onclick=()=>transferSheet("out");$("#tin").onclick=()=>transferSheet("in");
+  $("#tout").onclick=()=>transferSheet("out");$("#tin").onclick=()=>transferSheet("in");bindAppPanel();
   const ins=$("#inst");if(ins)ins.onclick=async()=>{try{installEvt.prompt();await installEvt.userChoice}catch(e){}installEvt=null;render()};
   $("#ap").onchange=e=>{S.autoplay=e.target.checked;save()};
   $("#tr").onchange=e=>{S.showTr=e.target.checked;save()};

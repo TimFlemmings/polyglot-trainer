@@ -1,5 +1,5 @@
 // Polyglot Trainer offline cache. Bump VERSION when any file changes.
-const VERSION = "pt-v4";
+const VERSION = "pt-v5";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
 const AUDIO = ["uk", "ru", "de", "es", "fr", "it", "en", "ukx", "dex", "esx"].map(l => `./audio-${l}.json`);
 const FONTS = "pt-fonts";

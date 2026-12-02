@@ -33,5 +33,6 @@ In the app: **Me → Move your progress**. Copy a code from one version, paste i
 
 ## Changelog
 
+- 2026-12-02: Word search levels (8×8 to 12×12, all 8 directions), clue modes and themes; test out of locked skills; app version, offline status and update button on the Me tab
 - 2026-12-02: B1–B2 track for German and Spanish (grammar skills, longer reading, writing prompts)
 - 2026-12-01: Sentences, reading and writing for Ukrainian and German
