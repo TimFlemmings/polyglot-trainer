@@ -30,3 +30,8 @@ In the app: **Me → Move your progress**. Copy a code from one version, paste i
 - `audio-*.json`: recorded clips per language (open-source Piper voices)
 - `sw.js`: offline cache. Bump `VERSION` when you change any file so phones pick up the update.
 - `manifest.webmanifest`, `icon-*.png`: install metadata
+
+## Changelog
+
+- 2026-12-02: B1–B2 track for German and Spanish (grammar skills, longer reading, writing prompts)
+- 2026-12-01: Sentences, reading and writing for Ukrainian and German
