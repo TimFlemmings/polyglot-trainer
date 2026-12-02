@@ -4,6 +4,9 @@ A phone-first trainer for **Ukrainian, Russian, German, Spanish, French and Ital
 
 - Old-school skill tree: branching skills, bonus branches, crowns 0–5, checkpoints and test-outs
 - 197 words and phrases per language with recorded audio, transliteration and Ukrainian stress marks
+- Ukrainian and German: grammar patterns in the skill tree (sentences, fill the gap, typing), a graded story, dialogues with role-play, real-life texts (signs, menus, messages, timetables) and writing prompts
+- German and Spanish B1–B2 track: 10 grammar skills each (relative clauses to reported speech), a 5-chapter story, 4 dialogues, letters, emails, news, ads and forum posts, and B1–B2 writing prompts. Switch Core / B1–B2 at the top of Learn, Read and Writing
+- Writing feedback from Claude works in the Claude version; offline it saves drafts
 - Lessons with hearts and combos, spaced-repetition review, hands-free listening
 - Arcade: Word rain, Boss battle, Slovo, Typing race, Memory flip, Hangman, Word search, Speed match, Ear test, Letter rush
 - Street talk (18+): slang, rated swearing and jokes for every language
