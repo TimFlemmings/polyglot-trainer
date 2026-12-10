@@ -1254,6 +1254,7 @@ function bumpNew(lang){const n=S.newDay[lang];S.newDay[lang]={d:today(),n:(n&&n.
 function queue(lang){
   const now=Date.now(), ahead=now+20*MIN, due=[], fresh=[];
   for(const c of CONCEPTS){const st=S.cards[key(lang,c.id)];if(!st)fresh.push(c);else if(st.due<=ahead)due.push([st.due,c])}
+  for(const c of vocWords(lang)){const st=S.cards[key(lang,c.id)];if(st&&st.due<=ahead)due.push([st.due,c])}
   due.sort((a,b)=>a[0]-b[0]);
   const room=Math.max(0,S.newPerDay-newCountToday(lang));
   return{due:due.map(x=>x[1]),fresh:fresh.slice(0,room)};
@@ -1394,7 +1395,7 @@ function migrateSkills(){
     if(n>0||v.c>0)setSk(l,cat,v);
   }
 }
-function treeOrder(){if(track(S.lang)==="adv")return patsFor(S.lang).filter(p=>p.adv).sort((a,b)=>a.row-b.row||a.slot-b.slot).map(p=>p.id);return SECTIONS.flatMap((s,i)=>s.rows.flat().filter(c=>c&&c!=="Street talk").concat(patsFor(S.lang).filter(p=>p.sec===i).map(p=>p.id)))}
+function treeOrder(){if(track(S.lang)==="adv")return vocFor(S.lang,"adv").map(p=>p.id).concat(patsFor(S.lang).filter(p=>p.adv).sort((a,b)=>a.row-b.row||a.slot-b.slot).map(p=>p.id));return SECTIONS.flatMap((s,i)=>s.rows.flat().filter(c=>c&&c!=="Street talk").concat(patsFor(S.lang).filter(p=>p.sec===i).map(p=>p.id))).concat(vocFor(S.lang,"core").map(p=>p.id))}
 function nextSkill(lang){
   const open=treeOrder().filter(c=>unlocked(lang,c));
   return open.find(c=>crowns(lang,c)===0&&sk(lang,c).s>0)||open.find(c=>crowns(lang,c)===0&&!OPTIONAL.has(c))||open.find(c=>crowns(lang,c)===0)||open.slice().sort((a,b)=>crowns(lang,a)-crowns(lang,b))[0];
@@ -1431,7 +1432,7 @@ function vTree(m){
     if(si<SECTIONS.length-1){const ok=cpPassed(lang,si);html+=`<div class="trow"><div></div><div class="skn"><button class="cpc ${ok?"ok":""}" data-cp="${si}" data-hub="cp:${si+1}" aria-label="Checkpoint ${si+1}">${CASTLE}</button><span class="skname">Checkpoint ${si+1}</span></div><div></div></div>`}
   });
   const done=secReq(lang,SECTIONS.length-1).every(c=>crowns(lang,c)>=1);
-  html+=`<div class="trow"><div></div><div class="skn"><div class="cpc fin ${done?"ok":""}" data-hub="fin">${ICON.trophy}</div><span class="skname">${done?"Tree complete":"Finish line"}</span></div><div></div></div></div>
+  html+=`<div class="trow"><div></div><div class="skn"><div class="cpc fin ${done?"ok":""}" data-hub="fin">${ICON.trophy}</div><span class="skname">${done?"Tree complete":"Finish line"}</span></div><div></div></div>${vocTreeHTML(lang,"core")}</div>
     <div class="legendrow"><span><i class="lg-open"></i>Open</span><span><i class="lg-weak"></i>Needs practice</span><span><i class="lg-gold"></i>Legendary</span><span><i class="lg-opt"></i>Bonus</span></div></div>`;
   }
   m.innerHTML=html;bindTrack(m);
@@ -1460,7 +1461,7 @@ function skillSheet(cat){
   const chips=ws.map(c=>`<button class="wchip" data-w="${c.id}"><b lang="${lang}">${c.pat?hlText(c,lang):esc(wt(c,lang))}</b><span>${esc(c.en)}</span>${stageDots(stg(lang,c.id))}</button>`).join("");
   if(!open){
     const s=SEC[cat],secLocked=s>0&&!cpPassed(lang,s-1);
-    const need=(PRE[cat]||[]).filter(p=>!preOk(lang,p)).map(p=>p.startsWith("CP")?`Checkpoint ${p.slice(2)}`:p);
+    const need=(PRE[cat]||[]).filter(p=>!preOk(lang,p)).map(p=>p.startsWith("CP")?`Checkpoint ${p.slice(2)}`:catName(p));
     openSheet(`<div class="row" style="gap:12px"><span class="sheeticon locked"><svg viewBox="0 0 24 24">${SKICON[cat]}</svg></span><div><span class="eyebrow">Locked${opt?" · bonus skill":PAT_BY_ID[cat]?" · grammar pattern":""}</span><h2>${esc(catName(cat))}</h2></div></div>
       <p class="lede" style="margin:0">Unlock it by finishing ${need.map(x=>`<b>${esc(x)}</b>`).join(" and ")}${secLocked?`, or pass the Checkpoint ${s} test to open this whole section`:""}.</p>
       <div class="wchips">${chips}</div>
@@ -1870,7 +1871,7 @@ function trackBar(l){if(!hasAdv(l))return"";const t=track(l);return `<div class=
 function bindTrack(m,after){m.querySelectorAll("[data-track]").forEach(b=>b.onclick=()=>{if(track(S.lang)===b.dataset.track)return;setTrack(S.lang,b.dataset.track);if(after)after();render();window.scrollTo(0,0)})}
 function advTreeHTML(lang){
   const ap=patsFor(lang).filter(p=>p.adv),rows=Math.max(...ap.map(p=>p.row))+1;
-  let h=`<div class="secname"><span>B1–B2</span>Grammar for real conversations</div>`;
+  let h=vocTreeHTML(lang,"adv")+`<div class="secname"><span>B1–B2</span>Grammar for real conversations</div>`;
   for(let r=0;r<rows;r++){const slots=[null,null,null];ap.filter(p=>p.row===r).forEach(p=>slots[p.slot]=p.id);h+=`<div class="trow">${slots.map(c=>c?skNode(c,lang):`<div></div>`).join("")}</div>`}
   return h+`</div><p class="muted" style="margin:0;font-size:13px;text-align:center">Pick any open skill. Each one unlocks the next ones below it.</p>
     <div class="legendrow"><span><i class="lg-open"></i>Open</span><span><i class="lg-weak"></i>Needs practice</span><span><i class="lg-gold"></i>Legendary</span></div></div>`;
@@ -1891,9 +1892,91 @@ for(const lang in PATTERNS)for(const p of PATTERNS[lang]){
   SKILL_LESSONS[p.id]=[{},{}];SEC[p.id]=p.sec;PRE[p.id]=p.pre;SKICON[p.id]=PAT_ICON;
 }
 const patsFor=lang=>PATTERNS[lang]||[];
-const allCats=lang=>CATS.concat(patsFor(lang).map(p=>p.id));
-const catName=cat=>PAT_BY_ID[cat]?PAT_BY_ID[cat].name:cat;
+const allCats=lang=>CATS.concat(patsFor(lang).map(p=>p.id),vocFor(lang).map(p=>p.id));
+const catName=cat=>PAT_BY_ID[cat]?PAT_BY_ID[cat].name:VOC_BY_ID[cat]?VOC_BY_ID[cat].name:cat;
 function secReq(lang,i){return SECTIONS[i].req.concat(patsFor(lang).filter(p=>p.sec===i).map(p=>p.id))}
+/* ================= Vocabulary packs ================= */
+// Per-language word packs. track "adv" shows them under B1–B2, "core" adds them after the core tree.
+// Ukrainian words carry stress marks (U+0301); the plain form is used for typing checks.
+const VOCAB={
+de:{track:"adv",title:"Vocabulary for real life",packs:[
+{id:"de:w-work",name:"Work & career",icon:"work",w:[["die Bewerbung","Job application"],["das Vorstellungsgespräch","Job interview"],["der Lebenslauf","CV"],["die Erfahrung","Experience"],["die Verantwortung","Responsibility"],["die Besprechung","Meeting"],["die Frist","Deadline"],["sich bewerben","To apply (for a job)"],["kündigen","To quit, hand in your notice"],["befördert werden","To be promoted"],["das Gehalt","Salary"],["der Arbeitgeber","Employer"]]},
+{id:"de:w-feel",name:"Feelings & character",icon:"feel",w:[["enttäuscht","Disappointed"],["erleichtert","Relieved"],["neidisch","Envious"],["zuverlässig","Reliable"],["ehrgeizig","Ambitious"],["geduldig","Patient"],["stolz","Proud"],["schüchtern","Shy"],["verlegen","Embarrassed"],["die Sorge","Worry"],["sich ärgern","To be annoyed"],["sich freuen auf","To look forward to"]]},
+{id:"de:w-link",name:"Linking words",icon:"link",w:[["trotzdem","Nevertheless, still"],["allerdings","However, admittedly"],["deshalb","That's why"],["außerdem","Besides, also"],["obwohl","Although"],["sobald","As soon as"],["während","While"],["stattdessen","Instead"],["nämlich","You see, namely"],["jedenfalls","In any case"],["sowohl … als auch","Both … and"],["falls","In case, if"]]},
+{id:"de:w-opin",name:"Opinions & debate",icon:"opin",w:[["meiner Meinung nach","In my opinion"],["Ich bin überzeugt, dass …","I'm convinced that …"],["behaupten","To claim"],["zustimmen","To agree"],["widersprechen","To contradict"],["überzeugen","To convince"],["der Vorteil","Advantage"],["der Nachteil","Disadvantage"],["einerseits … andererseits","On the one hand … on the other"],["die Ansicht","View, opinion"],["Es kommt darauf an","It depends"],["Das stimmt nicht","That's not true"]]},
+{id:"de:w-verb",name:"Verbs that matter",icon:"verb",w:[["erreichen","To reach, achieve"],["vermeiden","To avoid"],["vorschlagen","To suggest"],["sich verlassen auf","To rely on"],["abhängen von","To depend on"],["sich beschweren","To complain"],["verlangen","To demand"],["sich gewöhnen an","To get used to"],["erwähnen","To mention"],["unterstützen","To support"],["verbessern","To improve"],["sich entscheiden","To decide"]]},
+{id:"de:w-health",name:"Health",icon:"health",w:[["die Erkältung","A cold"],["die Grippe","Flu"],["das Rezept","Prescription"],["die Krankenversicherung","Health insurance"],["der Termin","Appointment"],["die Verletzung","Injury"],["die Schmerzen","Pain"],["die Nebenwirkung","Side effect"],["schwindelig","Dizzy"],["Mir ist übel","I feel sick"],["sich verletzen","To hurt yourself"],["sich erholen","To recover"]]},
+{id:"de:w-home",name:"Renting & home",icon:"home",w:[["die Miete","Rent"],["der Vermieter","Landlord"],["die Nebenkosten","Bills, utility costs"],["die Kaution","Deposit"],["der Mietvertrag","Tenancy agreement"],["die Wohngemeinschaft","Shared flat"],["der Nachbar","Neighbour"],["die Heizung","Heating"],["der Schaden","Damage"],["umziehen","To move house"],["einziehen","To move in"],["renovieren","To renovate"]]},
+{id:"de:w-paper",name:"Paperwork & money",icon:"paper",w:[["der Antrag","Application (form)"],["das Formular","Form"],["ausfüllen","To fill in"],["die Unterschrift","Signature"],["der Vertrag","Contract"],["die Gebühr","Fee"],["die Behörde","Public office, authority"],["sich anmelden","To register (your address)"],["das Konto","Bank account"],["die Überweisung","Bank transfer"],["die Quittung","Receipt"],["sparen","To save (money)"]]},
+{id:"de:w-soc",name:"Society & news",icon:"soc",w:[["die Regierung","Government"],["die Wahl","Election"],["die Gesellschaft","Society"],["das Gesetz","Law"],["die Steuer","Tax"],["die Umfrage","Survey, poll"],["die Arbeitslosigkeit","Unemployment"],["der Streik","Strike"],["die Gleichberechtigung","Equal rights"],["die Einwanderung","Immigration"],["der Bürger","Citizen"],["die Entscheidung","Decision"]]},
+{id:"de:w-env",name:"Environment",icon:"env",w:[["die Umwelt","Environment"],["der Klimawandel","Climate change"],["nachhaltig","Sustainable"],["der Müll","Rubbish, waste"],["die Mülltrennung","Sorting your rubbish"],["erneuerbare Energien","Renewable energy"],["die Verschmutzung","Pollution"],["der Verbrauch","Consumption"],["die Dürre","Drought"],["die Überschwemmung","Flood"],["schützen","To protect"],["verschwenden","To waste"]]}
+]},
+es:{track:"adv",title:"Vocabulary for real life",packs:[
+{id:"es:w-work",name:"Work & career",icon:"work",w:[["la solicitud","Job application"],["la entrevista de trabajo","Job interview"],["el currículum","CV"],["la experiencia","Experience"],["la responsabilidad","Responsibility"],["la reunión","Meeting"],["el plazo","Deadline"],["solicitar","To apply for"],["dimitir","To resign"],["el ascenso","Promotion"],["el sueldo","Salary"],["la empresa","Company"]]},
+{id:"es:w-feel",name:"Feelings & character",icon:"feel",w:[["decepcionado","Disappointed"],["aliviado","Relieved"],["envidioso","Envious"],["fiable","Reliable"],["ambicioso","Ambitious"],["paciente","Patient"],["orgulloso","Proud"],["tímido","Shy"],["avergonzado","Embarrassed"],["la preocupación","Worry"],["enfadarse","To get angry"],["tener ganas de","To look forward to, feel like"]]},
+{id:"es:w-link",name:"Linking words",icon:"link",w:[["sin embargo","However"],["aun así","Even so"],["por eso","That's why"],["además","Besides, also"],["aunque","Although"],["en cuanto","As soon as"],["mientras","While"],["en cambio","Whereas, on the other hand"],["es decir","That is to say"],["de todos modos","Anyway"],["tanto … como","Both … and"],["en caso de que","In case"]]},
+{id:"es:w-opin",name:"Opinions & debate",icon:"opin",w:[["en mi opinión","In my opinion"],["Estoy convencido de que …","I'm convinced that …"],["afirmar","To claim"],["estar de acuerdo","To agree"],["contradecir","To contradict"],["convencer","To convince"],["la ventaja","Advantage"],["la desventaja","Disadvantage"],["por un lado … por otro","On the one hand … on the other"],["el punto de vista","Point of view"],["Depende","It depends"],["Eso no es verdad","That's not true"]]},
+{id:"es:w-verb",name:"Verbs that matter",icon:"verb",w:[["lograr","To achieve"],["evitar","To avoid"],["proponer","To suggest"],["contar con","To count on"],["depender de","To depend on"],["quejarse","To complain"],["exigir","To demand"],["acostumbrarse a","To get used to"],["mencionar","To mention"],["apoyar","To support"],["mejorar","To improve"],["darse cuenta de","To realise"]]},
+{id:"es:w-health",name:"Health",icon:"health",w:[["el resfriado","A cold"],["la gripe","Flu"],["la receta","Prescription"],["el seguro médico","Health insurance"],["la cita","Appointment"],["la herida","Injury, wound"],["el dolor","Pain"],["el efecto secundario","Side effect"],["mareado","Dizzy"],["Tengo náuseas","I feel sick"],["hacerse daño","To hurt yourself"],["recuperarse","To recover"]]},
+{id:"es:w-home",name:"Renting & home",icon:"home",w:[["el alquiler","Rent"],["el casero","Landlord"],["las facturas","Bills"],["la fianza","Deposit"],["el contrato de alquiler","Tenancy agreement"],["el piso compartido","Shared flat"],["el vecino","Neighbour"],["la calefacción","Heating"],["la avería","Breakdown, fault"],["mudarse","To move house"],["instalarse","To settle in"],["reformar","To renovate"]]},
+{id:"es:w-paper",name:"Paperwork & money",icon:"paper",w:[["el trámite","Procedure, paperwork"],["el formulario","Form"],["rellenar","To fill in"],["la firma","Signature"],["el contrato","Contract"],["la tasa","Fee"],["la cita previa","Appointment (at an office)"],["empadronarse","To register (your address)"],["la cuenta","Bank account"],["la transferencia","Bank transfer"],["el recibo","Receipt"],["ahorrar","To save (money)"]]},
+{id:"es:w-soc",name:"Society & news",icon:"soc",w:[["el gobierno","Government"],["las elecciones","Election"],["la sociedad","Society"],["la ley","Law"],["el impuesto","Tax"],["la encuesta","Survey, poll"],["el paro","Unemployment"],["la huelga","Strike"],["la igualdad","Equality"],["la inmigración","Immigration"],["el ciudadano","Citizen"],["la manifestación","Demonstration, protest"]]},
+{id:"es:w-env",name:"Environment",icon:"env",w:[["el medio ambiente","Environment"],["el cambio climático","Climate change"],["sostenible","Sustainable"],["la basura","Rubbish"],["el reciclaje","Recycling"],["las energías renovables","Renewable energy"],["la contaminación","Pollution"],["el consumo","Consumption"],["la sequía","Drought"],["la inundación","Flood"],["proteger","To protect"],["desperdiciar","To waste"]]}
+]},
+uk:{track:"core",title:"Next words: everyday life",packs:[
+{id:"uk:w-family",name:"Family",icon:"family",w:[["ма́ма","Mum"],["та́то","Dad"],["брат","Brother"],["сестра́","Sister"],["син","Son"],["дочка́","Daughter"],["бабу́ся","Grandma"],["діду́сь","Grandpa"],["чолові́к","Husband"],["дружи́на","Wife"],["батьки́","Parents"],["одру́жений","Married (man)"]]},
+{id:"uk:w-body",name:"Body & health",icon:"health",w:[["голова́","Head"],["рука́","Hand, arm"],["нога́","Leg, foot"],["о́чі","Eyes"],["зуб","Tooth"],["живі́т","Stomach"],["спина́","Back"],["го́рло","Throat"],["лі́кар","Doctor"],["температу́ра","Temperature, fever"],["У ме́не боли́ть голова́","I have a headache"],["здоро́вий","Healthy"]]},
+{id:"uk:w-home",name:"At home",icon:"home",w:[["кварти́ра","Flat, apartment"],["кімна́та","Room"],["ку́хня","Kitchen"],["ва́нна кімна́та","Bathroom"],["спа́льня","Bedroom"],["лі́жко","Bed"],["стіл","Table"],["стіле́ць","Chair"],["вікно́","Window"],["две́рі","Door"],["холоди́льник","Fridge"],["дива́н","Sofa"]]},
+{id:"uk:w-clothes",name:"Clothes",icon:"clothes",w:[["о́дяг","Clothes"],["ку́ртка","Jacket"],["су́кня","Dress"],["штани́","Trousers"],["соро́чка","Shirt"],["футбо́лка","T-shirt"],["взуття́","Shoes, footwear"],["ша́пка","Hat"],["шарф","Scarf"],["розмі́р","Size"],["приміря́ти","To try on"],["носи́ти","To wear"]]},
+{id:"uk:w-work",name:"Work & study",icon:"work",w:[["робо́та","Work, job"],["о́фіс","Office"],["коле́га","Colleague"],["нача́льник","Boss"],["зарпла́та","Salary"],["університе́т","University"],["студе́нт","Student"],["уро́к","Lesson"],["і́спит","Exam"],["працюва́ти","To work"],["вчи́тися","To study"],["Ким ви працю́єте?","What do you do (for work)?"]]},
+{id:"uk:w-free",name:"Free time",icon:"free",w:[["хо́бі","Hobby"],["спорт","Sport"],["футбо́л","Football"],["му́зика","Music"],["кіно́","Cinema, film"],["кни́жка","Book"],["чита́ти","To read"],["гра́ти","To play"],["танцюва́ти","To dance"],["подорожува́ти","To travel"],["гуля́ти","To go for a walk"],["вихідні́","The weekend"]]},
+{id:"uk:w-feel",name:"Feelings",icon:"feel",w:[["щасли́вий","Happy"],["сумни́й","Sad"],["вто́млений","Tired"],["зайня́тий","Busy"],["злий","Angry"],["ра́дий","Glad"],["до́брий","Kind"],["розу́мний","Clever"],["смішни́й","Funny"],["ціка́вий","Interesting"],["нудни́й","Boring"],["Мені́ ну́дно","I'm bored"]]},
+{id:"uk:w-verb",name:"More verbs",icon:"verb",w:[["роби́ти","To do, make"],["ду́мати","To think"],["люби́ти","To love, like"],["чека́ти","To wait"],["шука́ти","To look for"],["допомага́ти","To help"],["відкрива́ти","To open"],["закрива́ти","To close"],["почина́ти","To begin"],["закі́нчувати","To finish"],["пам'ята́ти","To remember"],["забува́ти","To forget"]]}
+]},
+ru:{track:"core",title:"Next words: everyday life",packs:[
+{id:"ru:w-family",name:"Family",icon:"family",w:[["мама","Mum"],["папа","Dad"],["брат","Brother"],["сестра","Sister"],["сын","Son"],["дочь","Daughter"],["бабушка","Grandma"],["дедушка","Grandpa"],["муж","Husband"],["жена","Wife"],["родители","Parents"],["женат","Married (man)"]]},
+{id:"ru:w-body",name:"Body & health",icon:"health",w:[["голова","Head"],["рука","Hand, arm"],["нога","Leg, foot"],["глаза","Eyes"],["зуб","Tooth"],["живот","Stomach"],["спина","Back"],["горло","Throat"],["врач","Doctor"],["температура","Temperature, fever"],["У меня болит голова","I have a headache"],["здоровый","Healthy"]]},
+{id:"ru:w-home",name:"At home",icon:"home",w:[["квартира","Flat, apartment"],["комната","Room"],["кухня","Kitchen"],["ванная","Bathroom"],["спальня","Bedroom"],["кровать","Bed"],["стол","Table"],["стул","Chair"],["окно","Window"],["дверь","Door"],["холодильник","Fridge"],["диван","Sofa"]]},
+{id:"ru:w-clothes",name:"Clothes",icon:"clothes",w:[["одежда","Clothes"],["куртка","Jacket"],["платье","Dress"],["брюки","Trousers"],["рубашка","Shirt"],["футболка","T-shirt"],["обувь","Shoes, footwear"],["шапка","Hat"],["шарф","Scarf"],["размер","Size"],["примерять","To try on"],["носить","To wear"]]},
+{id:"ru:w-work",name:"Work & study",icon:"work",w:[["работа","Work, job"],["офис","Office"],["коллега","Colleague"],["начальник","Boss"],["зарплата","Salary"],["университет","University"],["студент","Student"],["урок","Lesson"],["экзамен","Exam"],["работать","To work"],["учиться","To study"],["Кем вы работаете?","What do you do (for work)?"]]},
+{id:"ru:w-free",name:"Free time",icon:"free",w:[["хобби","Hobby"],["спорт","Sport"],["футбол","Football"],["музыка","Music"],["кино","Cinema, film"],["книга","Book"],["читать","To read"],["играть","To play"],["танцевать","To dance"],["путешествовать","To travel"],["гулять","To go for a walk"],["выходные","The weekend"]]},
+{id:"ru:w-feel",name:"Feelings",icon:"feel",w:[["счастливый","Happy"],["грустный","Sad"],["уставший","Tired"],["занят","Busy"],["злой","Angry"],["рад","Glad"],["добрый","Kind"],["умный","Clever"],["смешной","Funny"],["интересный","Interesting"],["скучный","Boring"],["Мне скучно","I'm bored"]]},
+{id:"ru:w-verb",name:"More verbs",icon:"verb",w:[["делать","To do, make"],["думать","To think"],["любить","To love, like"],["ждать","To wait"],["искать","To look for"],["помогать","To help"],["открывать","To open"],["закрывать","To close"],["начинать","To begin"],["заканчивать","To finish"],["помнить","To remember"],["забывать","To forget"]]}
+]}
+};
+const VOC_ICON={
+  work:'<rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/>',
+  feel:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5c1.8 2 5.2 2 7 0M9 9.8v.1M15 9.8v.1"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  opin:'<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h7A2.5 2.5 0 0 1 16 6.5v4a2.5 2.5 0 0 1-2.5 2.5H9l-3 2.5V13a2 2 0 0 1-2-2z"/><path d="M18 9.5a2 2 0 0 1 2 2V15a2 2 0 0 1-2 2v2l-2.5-2H12"/>',
+  verb:'<path d="M13 4.5a1.8 1.8 0 1 0 0 .1"/><path d="M9 21l2.5-6 3 2.5V21M6.5 11.5l3-3.5h4l2.5 3.5 2.5.5M11.5 8l-1.5 5"/>',
+  health:'<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/><path d="M12 10.5v4M10 12.5h4"/>',
+  home:'<path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V20h12V9.5M10 20v-5h4v5"/>',
+  paper:'<path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4M9.5 12h6M9.5 15.5h6M9.5 8.5h2"/>',
+  soc:'<path d="M3.5 20.5h17M5 20.5V10M9.7 20.5V10M14.3 20.5V10M19 20.5V10M3.5 9.5L12 4l8.5 5.5z"/>',
+  env:'<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19l8-8"/>',
+  family:'<circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="7" r="2.5"/><circle cx="12" cy="13" r="2"/><path d="M3.5 19c.4-3.5 2.2-6 4.5-6M20.5 19c-.4-3.5-2.2-6-4.5-6M8.5 20c.3-2.3 1.7-4 3.5-4s3.2 1.7 3.5 4"/>',
+  clothes:'<path d="M9 4l3 2 3-2 5 3-2 4-2-1v10H8V10l-2 1-2-4z"/>',
+  free:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5c2.5 2.3 3.5 5.2 3.5 8.5s-1 6.2-3.5 8.5M12 3.5C9.5 5.8 8.5 8.7 8.5 12s1 6.2 3.5 8.5M3.5 12h17"/>'
+};
+const VOC_BY_ID={};
+for(const lang in VOCAB){const V=VOCAB[lang];V.packs.forEach((p,i)=>{
+  p.lang=lang;p.track=V.track;p.row=Math.floor(i/3);p.slot=(V.packs.length-p.row*3===1)?1:i%3;
+  // first row is open; each later skill needs the one above it
+  const above=V.packs.find(q=>q.row===p.row-1&&q.slot===p.slot);p.pre=above?[above.id]:[];
+  VOC_BY_ID[p.id]=p;
+  PATC[p.id]=p.w.map((w,j)=>{const ts=w[0],t=ts.replace(/́/g,"");const c={id:`v-${p.id.replace(":","-")}-${j}`,cat:p.id,en:w[1],voc:p.id,aud:"V:"+p.id+":"+j};c[lang]={t};if(LANGS[lang].cyr)c[lang].tr=translit(t,lang);if(lang==="uk")c.uk.ts=ts;BYID[c.id]=c;return c});
+  SKILL_LESSONS[p.id]=[{},{}];SEC[p.id]="voc";PRE[p.id]=p.pre;SKICON[p.id]=VOC_ICON[p.icon]||PAT_ICON;
+})}
+const vocFor=(lang,tr)=>((VOCAB[lang]||{}).packs||[]).filter(p=>!tr||p.track===tr);
+const vocWords=lang=>vocFor(lang).flatMap(p=>PATC[p.id]);
+function vocTreeHTML(lang,tr){
+  const ps=vocFor(lang,tr);if(!ps.length)return "";
+  const rows=Math.max(...ps.map(p=>p.row))+1;
+  let h=`<div class="secname"><span>${tr==="adv"?"B1–B2":"A2"}</span>${esc(VOCAB[lang].title)}</div>`;
+  for(let r=0;r<rows;r++){const slots=[null,null,null];ps.filter(p=>p.row===r).forEach(p=>slots[p.slot]=p.id);h+=`<div class="trow">${slots.map(c=>c?skNode(c,lang):`<div></div>`).join("")}</div>`}
+  return h;
+}
 // highlight the focus words of a sentence
 function hlText(c,lang,txt){
   const s=txt||wt(c,lang);if(!c.focus||!c.focus.length)return esc(s);
@@ -2243,8 +2326,8 @@ function startSession(kind,arg){
   } else if(kind==="practice"||kind==="review"||kind==="street"){
     const now=Date.now();let pool;
     if(kind==="street")pool=streetWords(lang).filter(c=>c.kind!=="joke");
-    else if(kind==="review")pool=CONCEPTS.filter(c=>S.cards[key(lang,c.id)]);
-    else pool=(arg?skillWords(arg):CATS.filter(c=>crowns(lang,c)>=1||sk(lang,c).ready).flatMap(skillWords)).filter(c=>S.cards[key(lang,c.id)]);
+    else if(kind==="review")pool=CONCEPTS.concat(vocWords(lang)).filter(c=>S.cards[key(lang,c.id)]);
+    else pool=(arg?skillWords(arg):CATS.concat(vocFor(lang).map(p=>p.id)).filter(c=>crowns(lang,c)>=1||sk(lang,c).ready).flatMap(skillWords)).filter(c=>S.cards[key(lang,c.id)]);
     cat=kind==="practice"?arg:null;
     if(!pool.length)pool=kind==="street"?streetWords(lang).filter(c=>c.kind!=="joke"):skillWords(arg||"Basics");
     const due=pool.filter(c=>(S.cards[key(lang,c.id)]||{due:0}).due<=now).sort((a,b)=>wordScore(lang,a)-wordScore(lang,b));
@@ -2252,8 +2335,8 @@ function startSession(kind,arg){
     words=due.concat(rest).slice(0,kind==="review"?10:8);
     const fresh=words.filter(c=>!S.cards[key(lang,c.id)]);
     q=buildQueue(fresh,words.filter(c=>!fresh.includes(c)),lang,0);
-    hearts=Infinity;title=kind==="street"?"Street talk":kind==="review"?"Daily review":arg?arg+" practice":"Strengthen weak skills";
-  } else if(kind==="crowntest"){cat=arg;level=crowns(lang,cat)+1;words=skillWords(cat);q=testEx(words,lang,10,level);hearts=3;title=`${cat}: test out to level ${level}`}
+    hearts=Infinity;title=kind==="street"?"Street talk":kind==="review"?"Daily review":arg?catName(arg)+" practice":"Strengthen weak skills";
+  } else if(kind==="crowntest"){cat=arg;level=crowns(lang,cat)+1;words=skillWords(cat);q=testEx(words,lang,10,level);hearts=3;title=`${catName(cat)}: test out to level ${level}`}
   else if(kind==="cptest"||kind==="secpractice"){sec=arg;words=SECTIONS.slice(0,sec+1).flatMap(s=>s.req).flatMap(skillWords);q=testEx(words,lang,kind==="cptest"?12:10,1);hearts=kind==="cptest"?3:Infinity;title=`Checkpoint ${sec+1}`}
   LS={kind,cat,sec,level,lang,pool:words,q,i:0,hearts,mistakes:0,combo:0,maxCombo:0,xp:0,correct:0,answered:null,start:Date.now(),wrong:new Set(),res:{},phase:"play",title,hideTr:level>=2,test:kind==="crowntest"||kind==="cptest"};
   loadAudio(lang);render();window.scrollTo(0,0);exEnter();
